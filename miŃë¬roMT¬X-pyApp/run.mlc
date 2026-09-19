@@ -1,0 +1,12 @@
+echo
+echo
+echo "run.sh Start running..."
+
+echo
+echo "Current path is:"
+
+pwd
+echo
+
+echo "run.sh Run complete"
+echo
