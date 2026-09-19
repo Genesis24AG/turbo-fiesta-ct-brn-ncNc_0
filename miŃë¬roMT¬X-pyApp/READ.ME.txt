@@ -1,5 +1,3 @@
-READ.ME
-
 🚀
 M@D MªX
 
@@ -20,8 +18,9 @@ Highly NOT recommended for use with:
 NOstr adaptation parsed ✅
 
 Raw, simple and straightforward.
-Ready for use in non-commercial, educational purposes ONLY! 
-
+Ready for use in non-commercial, educational purposes ONLY.
+Runs automatically
+!!
 
 _______________🍸☠️
 *Complementarÿ:
