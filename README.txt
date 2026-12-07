@@ -176,7 +176,7 @@ For correspondence, send an invoice.
 📨
 For any donations, that support the OpenSource volunteers and our community, feel free to reach out via email as well!
 
-
+https://output.jsbin.com/yoripin/2
 
 
 |\Err02🔩
