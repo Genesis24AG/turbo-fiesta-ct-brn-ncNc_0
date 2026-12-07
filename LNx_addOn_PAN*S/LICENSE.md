@@ -1,7 +1,7 @@
 License Information
 ===================
 
-SQLite Is Public Domain / please mind its automatic settign and deployment-s ARE NOT.
+SQLite Is Public Domain / please mind its automatic setting and deployment-s ARE NOT.
 -----------------------
 
 The SQLite source code, including all of the files in the directories
