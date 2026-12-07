@@ -1,0 +1,275 @@
+<meta charset="UTF-8">
+<title>Mind Maze: arm32</title>
+<style>body {
+      font-family: 'Courier New', monospace;
+      background-color: #0f0f0f;
+      color: #00ff99;
+      margin: 0;
+      padding: 0;
+    }
+    #id_no_parse {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .tool-block {
+      background-color: #1a1a1a;
+      border: 2px solid #00ff99;
+      padding: 15px;
+      border-radius: 8px;
+    }
+    h2 {
+      margin-top: 0;
+      color: #00ffff;
+    }
+    textarea, input, button, canvas, select {
+      width: 100%;
+      margin-top: 10px;
+      background-color: #000;
+      color: #00ff99;
+      border: 1px solid #00ff99;
+      padding: 5px;
+    }
+    #drawCanvas {
+      height: 300px;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .controls > * {
+      flex: 1;
+      min-width: 80px;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background-color: #00ff99;
+      color: #0f0f0f;
+    }
+    #textOverlay {
+      position: absolute;
+      color: #00ff99;
+      font-family: 'Courier New', monospace;
+      white-space: pre;
+      pointer-events: none;
+      user-select: none;
+    }
+    iframe {
+      width: 100%;
+      height: 300px;
+      border: 2px solid #00ff99;
+    }</style>
+<div id="id_no_parse"><!-- Embedded iframe for docs/images -->
+  <div class="tool-block">
+    <h2>📄 Embedded Docs</h2>
+    <iframe src="your-docs.html"></iframe>
+  </div>
+    <!-- Calculator Tool -->
+  <div class="tool-block">
+    <h2>🧮 Calculator</h2>
+    <input type="text" id="calcInput" placeholder="Enter expression">
+    <button onclick="calculate()">Solve</button>
+    <p id="calcResult"></p>
+  </div>
+    <!-- Drawing + Writing Canvas -->
+  <div class="tool-block">
+    <h2>🎨 Canvas &amp; Notes</h2>
+    <div style="position: relative;">
+      <canvas id="drawCanvas" width="400" height="300"></canvas>
+      <div id="textOverlay"></div>
+    </div>
+    <textarea id="textArea" placeholder="Write your notes here..."></textarea>
+    <div class="controls">
+      <button id="addTextBtn">Add Text to Canvas</button>
+      <button id="clearTextBtn">Clear Text</button>
+    </div>
+  </div>
+    <!-- Ruler + Color Palette + Doodle Tools -->
+  <div class="tool-block">
+    <h2>📏 Design Tools</h2>
+    <div class="controls">
+      <select id="toolSelect">
+        <option value="pencil">Pencil</option>
+        <option value="line">Line</option>
+        <option value="rect">Rectangle</option>
+        <option value="circle">Circle</option>
+        <option value="stamp">Stamp</option>
+        <option value="eraser">Eraser</option>
+      </select>
+      <input type="color" id="colorPicker" value="#00ff99">
+      <input type="range" id="brushSize" min="1" max="20" value="2">
+      <span id="brushSizeValue">2</span>
+    </div>
+    <div class="controls">
+      <button id="clearCanvasBtn">Clear Canvas</button>
+      <button id="saveCanvasBtn">Save Doodle</button>
+    </div>
+  </div>
+    <!-- DOSBox-style Code Editor -->
+  <div class="tool-block">
+    <h2>💾 Code Block</h2>
+    <textarea id="codeEditor" placeholder="Write your code here..." rows="10"></textarea>
+    <button onclick="runCode()">Run</button>
+    <pre id="codeOutput" class="language-markup"></pre>
+  </div>
+</div>
+<script>// --- Canvas & Notes ---
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const textArea = document.getElementById('textArea');
+    const textOverlay = document.getElementById('textOverlay');
+    const addTextBtn = document.getElementById('addTextBtn');
+    const clearTextBtn = document.getElementById('clearTextBtn');
+    // Set canvas size
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth;
+      canvas.height = 300;
+      redrawCanvas();
+    }
+    window.addEventListener('load', resizeCanvas);
+    window.addEventListener('resize', resizeCanvas);
+    // Text overlay
+    let notes = [];
+    addTextBtn.addEventListener('click', () => {
+      const text = textArea.value;
+      if (text.trim()) {
+        notes.push(text);
+        updateTextOverlay();
+      }
+    });
+    clearTextBtn.addEventListener('click', () => {
+      notes = [];
+      updateTextOverlay();
+    });
+    function updateTextOverlay() {
+      textOverlay.innerHTML = notes.map(n => `<div>${n}</div>`).join('');
+    }
+    // --- Design Tools ---
+    const toolSelect = document.getElementById('toolSelect');
+    const colorPicker = document.getElementById('colorPicker');
+    const brushSize = document.getElementById('brushSize');
+    const brushSizeValue = document.getElementById('brushSizeValue');
+    const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+    const saveCanvasBtn = document.getElementById('saveCanvasBtn');
+    let isDrawing = false;
+    let currentTool = 'pencil';
+    let startX, startY;
+    // Update brush size display
+    brushSize.addEventListener('input', () => {
+      brushSizeValue.textContent = brushSize.value;
+    });
+    // Tool selection
+    toolSelect.addEventListener('change', () => {
+      currentTool = toolSelect.value;
+    });
+    // Canvas drawing
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    // Touch support
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousedown', {
+        clientX: touch.clientX,
+        clientY: touch.clientY
+      });
+      canvas.dispatchEvent(mouseEvent);
+    });
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousemove', {
+        clientX: touch.clientX,
+        clientY: touch.clientY
+      });
+      canvas.dispatchEvent(mouseEvent);
+    });
+    canvas.addEventListener('touchend', stopDrawing);
+    function startDrawing(e) {
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      startX = e.clientX - rect.left;
+      startY = e.clientY - rect.top;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.strokeStyle = colorPicker.value;
+      ctx.lineWidth = brushSize.value;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+    function draw(e) {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (currentTool === 'pencil' || currentTool === 'eraser') {
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+    }
+    function stopDrawing(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (currentTool === 'line') {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+    }
+    // Clear canvas
+    clearCanvasBtn.addEventListener('click', () => {
+      if (confirm('Clear the canvas?')) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    });
+    // Save canvas (as image)
+    saveCanvasBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'doodle.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+    // Redraw canvas (for resize)
+    function redrawCanvas() {
+      // TODO: Redraw saved doodles if needed
+    }
+    // --- Calculator ---
+    function calculate() {
+      const input = document.getElementById('calcInput').value;
+      try {
+        const result = eval(input);
+        document.getElementById('calcResult').innerText = 'Result: ' + result;
+      } catch (e) {
+        document.getElementById('calcResult').innerText = 'Error: Invalid expression';
+      }
+    }
+    // --- Code Editor ---
+    function runCode() {
+      const code = document.getElementById('codeEditor').value;
+      try {
+        const output = eval(code);
+        document.getElementById('codeOutput').innerText = output;
+      } catch (e) {
+        document.getElementById('codeOutput').innerText = 'Error: ' + e.message;
+      }
+    }</script>
